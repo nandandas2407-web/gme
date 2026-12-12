@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>LEONIDA: NEON VICE — A GTA VI–Style 3D Story Game (Three.js)</title>
+<meta name="description" content="Open-world neon Vice City-style story game in Three.js. Real GLTF 3D models, driving, on-foot action, missions, wanted system and full mobile controls." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>" />
+<link rel="stylesheet" href="css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="hud-top-left">
+    <div id="minimap-wrap"><canvas id="minimap" width="150" height="150"></canvas><div id="minimap-label">LEONIDA</div></div>
+    <div id="stats">
+      <div id="wanted" title="Wanted level">☆☆☆☆☆</div>
+      <div id="cash">$0</div>
+      <div id="health-wrap"><div id="health-bar"></div><span>HP</span></div>
+      <div id="speed-wrap" class="hidden"><span id="speed">0</span><small>KM/H</small></div>
+    </div>
+  </div>
+  <div id="mission-box">
+    <div id="mission-title">LEONIDA: NEON VICE</div>
+    <div id="mission-objective">Loading the city…</div>
+    <div id="mission-distance"></div>
+  </div>
+  <div id="hud-top-right">
+    <button id="btn-sound" class="hud-btn" title="Sound on/off">🔊</button>
+    <button id="btn-pause" class="hud-btn" title="Pause">⏸</button>
+    <button id="btn-help" class="hud-btn" title="Help">?</button>
+  </div>
+  <div id="interact-prompt" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="vignette"></div>
+  <div id="busted-meter" class="hidden"><div id="busted-fill"></div><span>BUSTED!</span></div>
+</div>
+
+<!-- ============ DIALOGUE ============ -->
+<div id="dialogue" class="hidden">
+  <div id="dialogue-speaker">SOFIA</div>
+  <div id="dialogue-text"></div>
+  <div id="dialogue-hint">Tap / Click / E to continue ▸</div>
+</div>
+
+<!-- ============ MOBILE CONTROLS ============ -->
+<div id="touch-controls" class="hidden">
+  <div id="joystick"><div id="joystick-knob"></div></div>
+  <div id="touch-buttons">
+    <button id="btn-interact" class="tbtn big">E</button>
+    <button id="btn-jump" class="tbtn">JUMP</button>
+    <button id="btn-sprint" class="tbtn">RUN</button>
+    <button id="btn-crouch" class="tbtn">CROUCH</button>
+    <button id="btn-action" class="tbtn">ACT</button>
+    <button id="btn-avatar" class="tbtn">SWAP</button>
+  </div>
+  <div id="drive-buttons" class="hidden">
+    <button id="btn-brake" class="tbtn">▼ BRAKE</button>
+    <button id="btn-gas" class="tbtn">▲ GAS</button>
+  </div>
+</div>
+
+<!-- ============ START MENU ============ -->
+<div id="menu">
+  <img id="menu-poster" src="assets/poster.jpg" alt="Leonida neon sunset key art" />
+  <div id="menu-overlay">
+    <div id="menu-card">
+      <div id="menu-kicker">A GTA VI–INSPIRED OPEN WORLD • THREE.JS • REAL 3D MODELS</div>
+      <h1>LEONIDA<span>NEON VICE</span></h1>
+      <p class="menu-story">You are <b>ALEX REYES</b> — ex-getaway driver, fresh out of prison. <b>SOFIA MARQUEZ</b> runs the hottest club on Ocean Drive. The cartel <b>LOS SOLES</b> stole your stash. Steal the Comet GT, grab the cash, dodge the VCPD and take back Leonida — one neon mission at a time.</p>
+      <div id="loading-box">
+        <div id="loading-bar-wrap"><div id="loading-bar"></div></div>
+        <div id="loading-text">Loading Leonida…</div>
+      </div>
+      <button id="btn-play" disabled>▶ &nbsp;START STORY</button>
+      <div id="menu-controls">
+        <div><b>🖥 Desktop</b> — WASD move/drive • Mouse drag camera • E enter car / talk • Shift sprint • Ctrl crouch • F/G gestures • C swap player GLB • Space jump / handbrake</div>
+        <div><b>📱 Mobile</b> — Left joystick • Drag right side to look • E / RUN / CROUCH / ACT / SWAP / JUMP / GAS / BRAKE buttons</div>
+      </div>
+      <div id="menu-credits">Every character, car, palm, bird &amp; animal is a real <code>.glb</code> model in <code>assets/models/</code> (Three.js / Khronos / Quaternius CC0). Fan-made tribute — not affiliated with Rockstar Games. See <code>assets/ATTRIBUTION.md</code>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAUSE / HELP / END ============ -->
+<div id="pause-menu" class="overlay hidden">
+  <div class="panel">
+    <h2>⏸ PAUSED</h2>
+    <p id="pause-stats"></p>
+    <button id="btn-resume" class="menu-btn">▶ RESUME</button>
+    <button id="btn-quality" class="menu-btn secondary">QUALITY: HIGH</button>
+    <button id="btn-restart" class="menu-btn secondary">↻ RESTART STORY</button>
+  </div>
+</div>
+<div id="help-menu" class="overlay hidden">
+  <div class="panel">
+    <h2>🎮 HOW TO PLAY</h2>
+    <ul>
+      <li><b>Move / Drive:</b> WASD, arrows, or left joystick</li>
+      <li><b>Camera:</b> drag mouse / drag right side of screen</li>
+      <li><b>Enter car / Talk:</b> E key or big E button (walk up to the glowing marker)</li>
+      <li><b>Sprint:</b> Shift or RUN toggle &nbsp;•&nbsp; <b>Crouch:</b> Ctrl or CROUCH</li>
+      <li><b>Player GLB:</b> C or SWAP toggles Xbot / Soldier &nbsp;•&nbsp; <b>Gestures:</b> F / G or ACT</li>
+      <li><b>Jump:</b> Space or JUMP &nbsp;•&nbsp; <b>Handbrake:</b> Space while driving &nbsp;•&nbsp; <b>Exit car:</b> E</li>
+      <li><b>Follow the yellow beacon</b> on the minimap. Grab glowing <b>$ cases</b>, lose the <b>★ wanted stars</b> in the hideout zone, and don't get busted!</li>
+    </ul>
+    <button id="btn-help-close" class="menu-btn">CLOSE</button>
+  </div>
+</div>
+<div id="end-screen" class="overlay hidden">
+  <div class="panel">
+    <h2>👑 KING OF LEONIDA</h2>
+    <p id="end-stats"></p>
+    <button id="btn-freeroam" class="menu-btn">🌴 FREE ROAM</button>
+    <button id="btn-again" class="menu-btn secondary">↻ PLAY STORY AGAIN</button>
+  </div>
+</div>
+<div id="busted-screen" class="overlay hidden">
+  <div class="panel">
+    <h2>🚔 BUSTED!</h2>
+    <p>VCPD dragged you to the station. You paid a $500 bribe and walked out. Sofia is waiting…</p>
+    <button id="btn-busted-ok" class="menu-btn">GET BACK OUT THERE</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
